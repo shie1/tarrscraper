@@ -6,7 +6,7 @@ import axios from 'axios';
 import cors from 'cors';
 import { XMLParser } from 'fast-xml-parser';
 import XMLBuilder from 'fast-xml-builder';
-import {readFileSync, writeFileSync} from "fs";
+import { readFileSync, writeFileSync } from "fs";
 
 const app = express();
 
@@ -127,7 +127,7 @@ const main = async () => {
         const today = new Date();
         const dateString = today.toISOString().split('T')[0]; // YYYY-MM-DD
         const filename = `hungary1-${dateString}.xml`;
-        
+
         let loadedData: string
 
         try {
@@ -145,36 +145,78 @@ const main = async () => {
             writeFileSync(filename, response.data, 'utf-8');
             console.log(`EPG file saved as ${filename}`);
         }
-        
 
         // Parse the XML and modify the image URLs
 
-        const parser = new XMLParser();
-        console.log(loadedData.substring(0, 500)); // Log the first 100 characters of the response for debugging
+        const parser = new XMLParser({
+            ignoreAttributes: false,
+            preserveOrder: true,
+        });
         let xml = parser.parse(loadedData);
-        xml = {
-            ...xml,
-            tv: {
-                ...xml.tv,
-                programme: xml.tv.programme.map((p: any) => ({
-                    ...p,
-                    image: `${ENV.HOST}/program/image/${encodeURIComponent(p.title)}`
-                }))
-            }
+        if (req.query.d == '1') {
+            res.send(xml);
+            return;
         }
+        xml = [xml[0], {
+            tv: [
+                ...(xml[1].tv.filter((item: any) => item.channel)),
+                ...(xml[1].tv.filter((item: any) => item.programme).map((x: any) => ({
+                    "programme": [
+                        {
+                            title: [
+                                {
+                                    "#text": x.programme[0]["title"][0]["#text"],
+                                }
+                            ]
+                        },
+                        {
+                            desc: [
+                                {
+                                    "#text": x.programme[1]["desc"][0]["#text"],
+                                }
+                            ]
+                        },
+                        // {
+                        //     icon: [],
+                        //     ":@": {
+                        //         "@_src": `${ENV.HOST}/program/image/${encodeURIComponent(x.programme[0]["title"][0]["#text"])}.jpg`
+                        //     }
+                        // },
+                        (x.programme.filter((p: any) => p["episode-num"]).length > 0 ? {
+                            "episode-num": [
+                                {
+                                    "#text": x.programme.filter((p: any) => p["episode-num"])[0]["episode-num"][0]["#text"],
+                                }
+                            ],
+                            ":@": {
+                                "@_system": "xmltv_ns"
+                            }
+                        } : {}),
+                    ],
+                    ":@": x[":@"]
+                })))
+            ],
+            ':@': {
+                '@_generator-info-name': 'Processed by Open-EPG Visual Processor v1.0',
+                '@_generator-info-url': 'https://www.open-epg.com'
+            }
+        }]
         const builder = new XMLBuilder({
             format: true,
-            suppressEmptyNode: true
+            suppressEmptyNode: true,
+            ignoreAttributes: false,
+            preserveOrder: true,
+
         });
         const newXml = builder.build(xml);
 
         res.setHeader('Content-Type', 'application/xml');
-        res.send(newXml.replace("<?xml?>", '<?xml version="1.0" encoding="UTF-8" ?>'));
+        res.send(newXml);
     })
 
     app.get("/program/image/:search", async (req, res) => {
         // https://api.tvmaze.com/singlesearch/shows?q=Kalandra%20Fel!
-        const search = req.params.search;
+        const search = req.params.search.replace(/\.jpg$/i, '').replace(/\.jpeg$/i, '').replace(/\.png$/i, '');
         if (!search) {
             return res.status(400).send('Search term is required');
         }
