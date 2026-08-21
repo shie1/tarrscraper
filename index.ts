@@ -1,6 +1,6 @@
 import express from 'express';
 import ENV from './env.js';
-import { buildChannelPaths, closeBrowser, getBrowser, getChannelList, getChannelPaths, getCurrentChannel, getSessionID, loginToMobilTV, navigateToPage } from './browser.js';
+import { buildChannelPaths, buildEPG, closeBrowser, getBrowser, getChannelList, getChannelPaths, getCurrentChannel, getSessionID, loginToMobilTV, navigateToPage } from './browser.js';
 import { ChannelListResponse, ChannelResponse } from './types.js';
 import { getChannelCategory, M3U8Playlist, M3U8PlaylistEntry } from './utils.js';
 import axios from 'axios';
@@ -116,6 +116,16 @@ const main = async () => {
             res.status(500).send('Upstream hiba');
         }
     });
+
+    app.get('/epg', async (req, res) => {
+        try {
+            const epg = await buildEPG();
+            res.json(epg);
+        } catch (error) {
+            console.error('Error building EPG:', error);
+            res.status(500).send('Error building EPG');
+        }
+    })
 
     app.listen(PORT, () => {
         console.log(`Server is running on port ${PORT}`);

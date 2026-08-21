@@ -3,8 +3,12 @@ import {readFileSync, writeFileSync} from 'fs';
 const chExtras = readFileSync('channel-extras.json', 'utf-8');
 const channelExtras: Record<string, { category: string }> = JSON.parse(chExtras);
 
+export const normalizeChannelName = (channelName: string): string => {
+    return channelName.replace(/\s*(?:\(\s*hd\s*\)|\bhd)\s*$/i, '').trim();
+}
+
 export const channelNameToId = (channelName: string): string => {
-    channelName = channelName.toLowerCase().replace(/\s+/gi, '_').replace(/[^a-z0-9_]/gi, '').replace(/_HD$/gi, '');
+    channelName = normalizeChannelName(channelName).toLowerCase().replace(/\s+/gi, '_').replace(/[^a-z0-9_]/gi, '');
     return channelName;
 }
 
