@@ -4,6 +4,9 @@ import { closeBrowser, getBrowser, getChannelList, getChannelPaths, getSessionID
 import { getChannelCategory, getChannelEPG, M3U8Playlist, renameChannel } from './utils.js';
 import axios from 'axios';
 import cors from 'cors';
+import { XMLParser } from 'fast-xml-parser';
+import XMLBuilder from 'fast-xml-builder';
+import {readFileSync, writeFileSync} from "fs";
 
 const app = express();
 
@@ -120,10 +123,75 @@ const main = async () => {
 
     app.get('/epg.xml', async (req, res) => {
         // return this https://www.open-epg.com/files/hungary1.xml
-        const response = await axios.get('https://www.open-epg.com/files/hungary1.xml');
+        // check in folder if hungary1-yyyy-mm-dd.xml exists, if not download it and save it
+        const today = new Date();
+        const dateString = today.toISOString().split('T')[0]; // YYYY-MM-DD
+        const filename = `hungary1-${dateString}.xml`;
+        
+        let loadedData: string
+
+        try {
+            // Check if the file exists
+            const fileData = readFileSync(filename, 'utf-8');
+            loadedData = fileData;
+            console.log(`Loaded local EPG file for today (${filename}).`);
+        } catch (err) {
+            console.error(`Error reading local EPG file: ${err}`);
+            // If the file doesn't exist, download it
+            console.warn(`No local EPG file found for today (${filename}). Downloading...`);
+            const response = await axios.get('https://www.open-epg.com/files/hungary1.xml');
+            loadedData = response.data;
+            // Save the downloaded file
+            writeFileSync(filename, response.data, 'utf-8');
+            console.log(`EPG file saved as ${filename}`);
+        }
+        
+
+        // Parse the XML and modify the image URLs
+
+        const parser = new XMLParser();
+        console.log(loadedData.substring(0, 500)); // Log the first 100 characters of the response for debugging
+        let xml = parser.parse(loadedData);
+        xml = {
+            ...xml,
+            tv: {
+                ...xml.tv,
+                programme: xml.tv.programme.map((p: any) => ({
+                    ...p,
+                    image: `${ENV.HOST}/program/image/${encodeURIComponent(p.title)}`
+                }))
+            }
+        }
+        const builder = new XMLBuilder({
+            format: true,
+            suppressEmptyNode: true
+        });
+        const newXml = builder.build(xml);
+
         res.setHeader('Content-Type', 'application/xml');
-        res.send(response.data);
+        res.send(newXml.replace("<?xml?>", '<?xml version="1.0" encoding="UTF-8" ?>'));
     })
+
+    app.get("/program/image/:search", async (req, res) => {
+        // https://api.tvmaze.com/singlesearch/shows?q=Kalandra%20Fel!
+        const search = req.params.search;
+        if (!search) {
+            return res.status(400).send('Search term is required');
+        }
+
+        try {
+            const response = await axios.get(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(search)}`);
+            if (response.data && response.data.image && response.data.image.original) {
+                res.header('Content-Type', 'image/jpeg');
+                res.send(await axios.get(response.data.image.original, { responseType: 'arraybuffer' }).then(r => r.data));
+            } else {
+                res.status(404).send('Image not found');
+            }
+        } catch (error) {
+            console.error('Error fetching image from TVMaze:', error);
+            res.status(500).send('Error fetching image');
+        }
+    });
 
     app.get("/health", (req, res) => {
         res.status(200).send("OK");

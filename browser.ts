@@ -1,10 +1,8 @@
 import puppeteer from "puppeteer";
 import { Browser } from "puppeteer";
 import ENV from "./env.js";
-import textSimilarity from "text-similarity-node";
 import { ChannelListResponse } from "./types.js";
 import { readFileSync, writeFileSync } from "fs";
-import { normalizeChannelName } from "./utils.js";
 
 let browserInstance: Browser | null = null;
 let sessionID = "";
@@ -68,45 +66,6 @@ export const navigateToPage = async (url: string) => {
     await page.goto(url, { waitUntil: "networkidle2" });
     return page;
 };
-
-export const buildEPGPairs = async () => {
-    const channelList = Object.values((await getChannelList()).channels);
-    const browser = await getBrowser();
-    const page = await browser.newPage();
-
-    try {
-        await page.goto(`https://musor.tv/`, { waitUntil: "networkidle2", timeout: 30000 });
-        const channelsLinks = await page.$$('a.channel_list_flow_entry');
-
-        const epgPairs = await Promise.all(channelList.map(async (channel) => {
-            let bestMatch = { url: "", similarity: 0, linkName: "" };
-
-            for (const link of channelsLinks) {
-                let linkName = await link.evaluate((el: Element) => (el as HTMLElement).innerText?.trim() || "");
-                const similarity = textSimilarity.similarity.levenshtein(
-                    normalizeChannelName(linkName).toLowerCase(),
-                    normalizeChannelName(channel.name).toLowerCase()
-                );
-
-                if (similarity > bestMatch.similarity) { // Only consider matches with similarity above 0.7
-                    const url = await link.evaluate((el: Element) => el.getAttribute('href') || "");
-                    bestMatch = { url, similarity, linkName };
-                }
-            }
-
-            return { channelName: channel.name, epgUrl: `https://musor.tv${bestMatch.url.replace("mai", "heti")}`, similarity: bestMatch.similarity, epgTitle: bestMatch.linkName };
-        }));
-
-        return epgPairs.filter(pair => pair.similarity > 0.51); // Filter out pairs with low similarity
-    } finally {
-        await page.close();
-    }
-}
-
-export const buildEPG = async () => {
-    const epgPairs = await buildEPGPairs();
-    return epgPairs
-}
 
 export const loginToMobilTV = async () => {
     let page = await navigateToPage(ENV.URL);
