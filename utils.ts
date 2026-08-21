@@ -1,7 +1,7 @@
-import {readFileSync, writeFileSync} from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 
 const chExtras = readFileSync('channel-extras.json', 'utf-8');
-const channelExtras: Record<string, { category: string }> = JSON.parse(chExtras);
+const channelExtras: Record<string, { category: string, epg?: string, rename?: string }> = JSON.parse(chExtras);
 
 export const normalizeChannelName = (channelName: string): string => {
     return channelName.replace(/\s*(?:\(\s*hd\s*\)|\bhd)\s*$/i, '').trim();
@@ -51,4 +51,17 @@ export const getChannelCategory = (channelName: string): string | undefined => {
     if (channelExtras[channelName] && channelExtras[channelName].category) {
         return channelExtras[channelName].category;
     }
+}
+
+export const getChannelEPG = (channelName: string): string | undefined => {
+    if (channelExtras[channelName] && channelExtras[channelName].epg) {
+        return channelExtras[channelName].epg;
+    }
+}
+
+export const renameChannel = (channelName: string): string => {
+    if (channelExtras[channelName] && channelExtras[channelName].rename) {
+        return channelExtras[channelName].rename;
+    }
+    return channelName;
 }

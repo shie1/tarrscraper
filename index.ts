@@ -1,8 +1,7 @@
 import express from 'express';
 import ENV from './env.js';
-import { buildChannelPaths, buildEPG, closeBrowser, getBrowser, getChannelList, getChannelPaths, getCurrentChannel, getSessionID, loginToMobilTV, navigateToPage } from './browser.js';
-import { ChannelListResponse, ChannelResponse } from './types.js';
-import { getChannelCategory, M3U8Playlist, M3U8PlaylistEntry } from './utils.js';
+import { closeBrowser, getBrowser, getChannelList, getChannelPaths, getSessionID, loginToMobilTV, navigateToPage } from './browser.js';
+import { getChannelCategory, getChannelEPG, M3U8Playlist, renameChannel } from './utils.js';
 import axios from 'axios';
 import cors from 'cors';
 
@@ -31,7 +30,8 @@ const main = async () => {
                     name: channel.name,
                     stream: `${ENV.STREAMORIGIN}${channelPaths[channel.name]}?sessionId=${getSessionID()}&username=${ENV.TARRUSER}`,
                     logo: channel.logo,
-                    hash: channel.hash
+                    hash: channel.hash,
+                    showtimes: channel.showtimes
                 });
             }
             res.json(resp);
@@ -49,7 +49,8 @@ const main = async () => {
             for (const [channelId, channel] of Object.entries(channelList.channels)) {
                 const streamUrl = `${ENV.HOST}/watch/${encodeURIComponent(channel.name)}`;
                 const groupTitle = getChannelCategory(channel.name);
-                pl.addEntry(channel.name, channel.name, channel.logo, streamUrl, groupTitle);
+                const epg = getChannelEPG(channel.name);
+                pl.addEntry(renameChannel(channel.name), epg || channel.name, channel.logo, streamUrl, groupTitle);
             }
         } catch (error) {
             console.error('Error generating M3U8 playlist:', error);
@@ -117,14 +118,11 @@ const main = async () => {
         }
     });
 
-    app.get('/epg', async (req, res) => {
-        try {
-            const epg = await buildEPG();
-            res.json(epg);
-        } catch (error) {
-            console.error('Error building EPG:', error);
-            res.status(500).send('Error building EPG');
-        }
+    app.get('/epg.xml', async (req, res) => {
+        // return this https://www.open-epg.com/files/hungary1.xml
+        const response = await axios.get('https://www.open-epg.com/files/hungary1.xml');
+        res.setHeader('Content-Type', 'application/xml');
+        res.send(response.data);
     })
 
     app.get("/health", (req, res) => {

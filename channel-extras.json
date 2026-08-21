@@ -1,299 +1,398 @@
 {
     "AMC HD": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "AMC (HD).hu"
     },
     "ATV Extra HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "ATV Extra (HD).hu"
     },
     "ATV HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "ATV (HD).hu"
     },
     "AXN HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "AXN (HD).hu"
     },
     "Animal Planet HD": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "Animal Planet (HD).hu"
     },
     "Aréna4 HD": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "Arena4 (HD).hu"
     },
     "BBC Earth HD": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "BBC Earth (HD).hu"
     },
     "Baby TV": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Baby TV.hu"
     },
     "Bonum TV": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "EWTN / Bonum TV (HD).hu"
     },
     "CNN": {
-        "category": "News"
+        "category": "News",
+        "epg": "CNN.hu"
     },
     "Cartoon Network": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Cartoon Network (HD).hu"
     },
     "Cartoonito": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Cartoonito (HD).hu"
     },
     "Cool HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Cool (HD).hu"
     },
     "DIKH TV HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Dikh TV (HD).hu"
     },
     "Da Vinci TV": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "Da Vinci (HD).hu"
     },
     "Discovery Channel HD": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "Discovery Channel (HD).hu"
     },
     "Disney Channel": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Disney Channel.hu"
     },
     "Disney Channel (német)": {
         "category": "Kids"
     },
     "Duck TV": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Duck TV HD.hu"
     },
     "Duna HD": {
-        "category": "General"
+        "category": "General",
+        "epg": "Duna TV (HD).hu"
     },
     "Duna World / M4 Sport+ HD": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "Duna World (HD).hu",
+        "rename": "Duna World"
     },
     "E!": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "E! Entertainment (HD).hu"
     },
     "Eurosport 1 HD": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "Eurosport 1 (HD).hu"
     },
     "Eurosport 2 HD": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "Eurosport 2 (HD).hu"
     },
     "FILMBOX+ One": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Filmbox+ One (HD).hu"
     },
     "FIT HD": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "FIT HD.hu"
     },
     "Film Café HD": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Film Café (HD).hu"
     },
     "Film Mánia HD": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Film Mánia (HD).hu"
     },
     "Film+ HD": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "film+ (HD).hu"
     },
     "Film4 HD": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Film 4 (HD).hu"
     },
     "Fishing & Hunting Channel HD": {
-        "category": "Outdoors"
+        "category": "Outdoors",
+        "epg": "Fishing And Hunting Channel (HD).hu"
     },
     "Food Network": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "Food Network (HD).hu"
     },
     "Galaxy4 HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Galaxy 4 (HD).hu"
     },
     "HG TV": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "HGTV (HD).hu"
     },
     "Hír TV HD": {
-        "category": "News"
+        "category": "News",
+        "epg": "Hír TV (HD).hu"
     },
     "Investigation Discovery HD": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "ID (HD).hu"
     },
     "Izaura TV": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Izaura TV (HD).hu"
     },
     "JimJam": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "JimJam.hu"
     },
     "Jocky TV": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Jocky TV.hu"
     },
     "Kölyökklub": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Kölyök Klub.hu"
     },
     "LifeTv HD": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "Life TV (HD).hu"
     },
     "MAX4 HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Max 4.hu"
     },
     "Magyar Mozi TV": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Magyar Mozi TV (HD).hu"
     },
     "Match4": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "Match4 (HD).hu"
     },
     "Mezzo HD": {
-        "category": "Music"
+        "category": "Music",
+        "epg": "Mezzo (HD).hu"
     },
     "Minimax": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Minimax.hu"
     },
     "Mozi+ HD": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Mozi+ (HD).hu"
     },
     "Moziklub": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Mozi Klub.hu"
     },
     "Moziverzum HD": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Moziverzum (HD).hu"
     },
     "Music Mix": {
-        "category": "Music"
+        "category": "Music",
+        "epg": "Music Mix Hungary.hu"
     },
     "Muzsika TV": {
-        "category": "Music"
+        "category": "Music",
+        "epg": "Muzsika TV.hu"
     },
     "National Geographic HD": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "National Geographic (HD).hu"
     },
     "National Geographic WILD HD": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "National Geographic Wild (HD).hu"
     },
     "Nick Jr.": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Nick Jr.hu"
     },
     "Nickelodeon": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Nickelodeon (HD).hu"
     },
     "Nicktoons": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "Nicktoons (HD).hu"
     },
     "OzoneTv HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Ozone TV (HD).hu"
     },
     "Pax TV": {
-        "category": "General"
+        "category": "General",
+        "epg": "PAX TV.hu"
     },
     "Prime HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Prime (HD).hu"
     },
     "RTL GOLD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "RTL GOLD.hu"
     },
     "RTL HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "RTL (HD).hu"
     },
     "RTL Három": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "RTL HÁROM (HD).hu"
     },
     "RTL KETTŐ HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "RTL KETTŐ (HD).hu"
     },
     "RTL OTTHON": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "RTL Otthon.hu"
     },
     "Sky News": {
-        "category": "News"
+        "category": "News",
+        "epg": "Sky News.hu"
     },
     "Sláger TV HD": {
-        "category": "Music"
+        "category": "Music",
+        "epg": "Sláger TV (HD).hu"
     },
     "Sorozat+": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Sorozat+.hu"
     },
     "SorozatKlub": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Sorozat Klub.hu"
     },
     "Spektrum HD": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "Spektrum (HD).hu"
     },
     "Spektrum Home HD": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "Spektrum Home (HD).hu"
     },
     "Sport1 HD": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "Sport 1 (HD).hu"
     },
     "Sport2 HD": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "Sport 2 (HD).hu"
     },
     "Spíler1 TV HD": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "Spíler1 TV (HD).hu"
     },
     "Spíler2 TV HD": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "Spíler2 TV (HD).hu"
     },
     "Story4 HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Story 4 (HD).hu"
     },
     "Super TV2 HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Super TV2 (HD).hu"
     },
     "TLC": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "TLC (HD).hu"
     },
     "TV Paprika HD": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "TV Paprika (HD).hu"
     },
     "TV2 Comedy": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "TV2 Comedy.hu"
     },
     "TV2 HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "TV2 (HD).hu"
     },
     "TV2 Kids": {
-        "category": "Kids"
+        "category": "Kids",
+        "epg": "TV2 Kids.hu"
     },
     "TV2 Séf": {
-        "category": "Lifestyle"
+        "category": "Lifestyle",
+        "epg": "TV2 Séf.hu"
     },
     "TV4 HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "TV 4 (HD).hu"
     },
     "Tarr Hírek/Újdonságok": {
         "category": "News"
     },
     "Travel Channel HD": {
-        "category": "Travel"
+        "category": "Travel",
+        "epg": "Travel Channel (HD).hu"
     },
     "Tv2 Klub": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "FEM3.hu",
+        "rename": "FEM3"
     },
     "Viasat EPIC Drama HD": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Viasat Epic Drama (HD).hu"
     },
     "Viasat Explore HD": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "Viasat Explore (HD).hu"
     },
     "Viasat Film": {
-        "category": "Film"
+        "category": "Film",
+        "epg": "Viasat Film (HD).hu"
     },
     "Viasat History": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "Viasat History (HD).hu"
     },
     "Viasat Nature HD": {
-        "category": "Documentary"
+        "category": "Documentary",
+        "epg": "Viasat Nature (HD).hu"
     },
     "Viasat2": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Viasat 2.hu"
     },
     "Viasat3 HD": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Viasat 3 (HD).hu"
     },
     "Viasat6": {
-        "category": "Entertainment"
+        "category": "Entertainment",
+        "epg": "Viasat 6 (HD).hu"
     },
     "Zenebutik": {
-        "category": "Music"
+        "category": "Music",
+        "epg": "Zenebutik TV.hu"
     },
     "m1 HD": {
-        "category": "General"
+        "category": "General",
+        "epg": "M1 (HD).hu"
     },
     "m2 HD": {
-        "category": "General"
+        "category": "General",
+        "epg": "M2 / Petőfi (HD).hu"
     },
     "m4 Sport HD": {
-        "category": "Sports"
+        "category": "Sports",
+        "epg": "M4 Sport (HD).hu"
     },
     "m5 HD": {
-        "category": "General"
+        "category": "General",
+        "epg": "M5 (HD).hu"
     }
 }
