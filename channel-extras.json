@@ -1,0 +1,299 @@
+{
+    "AMC HD": {
+        "category": "Film"
+    },
+    "ATV Extra HD": {
+        "category": "Entertainment"
+    },
+    "ATV HD": {
+        "category": "Entertainment"
+    },
+    "AXN HD": {
+        "category": "Entertainment"
+    },
+    "Animal Planet HD": {
+        "category": "Documentary"
+    },
+    "Aréna4 HD": {
+        "category": "Sports"
+    },
+    "BBC Earth HD": {
+        "category": "Documentary"
+    },
+    "Baby TV": {
+        "category": "Kids"
+    },
+    "Bonum TV": {
+        "category": "Entertainment"
+    },
+    "CNN": {
+        "category": "News"
+    },
+    "Cartoon Network": {
+        "category": "Kids"
+    },
+    "Cartoonito": {
+        "category": "Kids"
+    },
+    "Cool HD": {
+        "category": "Entertainment"
+    },
+    "DIKH TV HD": {
+        "category": "Entertainment"
+    },
+    "Da Vinci TV": {
+        "category": "Documentary"
+    },
+    "Discovery Channel HD": {
+        "category": "Documentary"
+    },
+    "Disney Channel": {
+        "category": "Kids"
+    },
+    "Disney Channel (német)": {
+        "category": "Kids"
+    },
+    "Duck TV": {
+        "category": "Kids"
+    },
+    "Duna HD": {
+        "category": "General"
+    },
+    "Duna World / M4 Sport+ HD": {
+        "category": "Sports"
+    },
+    "E!": {
+        "category": "Lifestyle"
+    },
+    "Eurosport 1 HD": {
+        "category": "Sports"
+    },
+    "Eurosport 2 HD": {
+        "category": "Sports"
+    },
+    "FILMBOX+ One": {
+        "category": "Film"
+    },
+    "FIT HD": {
+        "category": "Lifestyle"
+    },
+    "Film Café HD": {
+        "category": "Film"
+    },
+    "Film Mánia HD": {
+        "category": "Film"
+    },
+    "Film+ HD": {
+        "category": "Film"
+    },
+    "Film4 HD": {
+        "category": "Film"
+    },
+    "Fishing & Hunting Channel HD": {
+        "category": "Outdoors"
+    },
+    "Food Network": {
+        "category": "Lifestyle"
+    },
+    "Galaxy4 HD": {
+        "category": "Entertainment"
+    },
+    "HG TV": {
+        "category": "Lifestyle"
+    },
+    "Hír TV HD": {
+        "category": "News"
+    },
+    "Investigation Discovery HD": {
+        "category": "Documentary"
+    },
+    "Izaura TV": {
+        "category": "Entertainment"
+    },
+    "JimJam": {
+        "category": "Kids"
+    },
+    "Jocky TV": {
+        "category": "Kids"
+    },
+    "Kölyökklub": {
+        "category": "Kids"
+    },
+    "LifeTv HD": {
+        "category": "Lifestyle"
+    },
+    "MAX4 HD": {
+        "category": "Entertainment"
+    },
+    "Magyar Mozi TV": {
+        "category": "Film"
+    },
+    "Match4": {
+        "category": "Sports"
+    },
+    "Mezzo HD": {
+        "category": "Music"
+    },
+    "Minimax": {
+        "category": "Kids"
+    },
+    "Mozi+ HD": {
+        "category": "Film"
+    },
+    "Moziklub": {
+        "category": "Film"
+    },
+    "Moziverzum HD": {
+        "category": "Film"
+    },
+    "Music Mix": {
+        "category": "Music"
+    },
+    "Muzsika TV": {
+        "category": "Music"
+    },
+    "National Geographic HD": {
+        "category": "Documentary"
+    },
+    "National Geographic WILD HD": {
+        "category": "Documentary"
+    },
+    "Nick Jr.": {
+        "category": "Kids"
+    },
+    "Nickelodeon": {
+        "category": "Kids"
+    },
+    "Nicktoons": {
+        "category": "Kids"
+    },
+    "OzoneTv HD": {
+        "category": "Entertainment"
+    },
+    "Pax TV": {
+        "category": "General"
+    },
+    "Prime HD": {
+        "category": "Entertainment"
+    },
+    "RTL GOLD": {
+        "category": "Entertainment"
+    },
+    "RTL HD": {
+        "category": "Entertainment"
+    },
+    "RTL Három": {
+        "category": "Entertainment"
+    },
+    "RTL KETTŐ HD": {
+        "category": "Entertainment"
+    },
+    "RTL OTTHON": {
+        "category": "Lifestyle"
+    },
+    "Sky News": {
+        "category": "News"
+    },
+    "Sláger TV HD": {
+        "category": "Music"
+    },
+    "Sorozat+": {
+        "category": "Entertainment"
+    },
+    "SorozatKlub": {
+        "category": "Entertainment"
+    },
+    "Spektrum HD": {
+        "category": "Documentary"
+    },
+    "Spektrum Home HD": {
+        "category": "Lifestyle"
+    },
+    "Sport1 HD": {
+        "category": "Sports"
+    },
+    "Sport2 HD": {
+        "category": "Sports"
+    },
+    "Spíler1 TV HD": {
+        "category": "Sports"
+    },
+    "Spíler2 TV HD": {
+        "category": "Sports"
+    },
+    "Story4 HD": {
+        "category": "Entertainment"
+    },
+    "Super TV2 HD": {
+        "category": "Entertainment"
+    },
+    "TLC": {
+        "category": "Lifestyle"
+    },
+    "TV Paprika HD": {
+        "category": "Lifestyle"
+    },
+    "TV2 Comedy": {
+        "category": "Entertainment"
+    },
+    "TV2 HD": {
+        "category": "Entertainment"
+    },
+    "TV2 Kids": {
+        "category": "Kids"
+    },
+    "TV2 Séf": {
+        "category": "Lifestyle"
+    },
+    "TV4 HD": {
+        "category": "Entertainment"
+    },
+    "Tarr Hírek/Újdonságok": {
+        "category": "News"
+    },
+    "Travel Channel HD": {
+        "category": "Travel"
+    },
+    "Tv2 Klub": {
+        "category": "Entertainment"
+    },
+    "Viasat EPIC Drama HD": {
+        "category": "Film"
+    },
+    "Viasat Explore HD": {
+        "category": "Documentary"
+    },
+    "Viasat Film": {
+        "category": "Film"
+    },
+    "Viasat History": {
+        "category": "Documentary"
+    },
+    "Viasat Nature HD": {
+        "category": "Documentary"
+    },
+    "Viasat2": {
+        "category": "Entertainment"
+    },
+    "Viasat3 HD": {
+        "category": "Entertainment"
+    },
+    "Viasat6": {
+        "category": "Entertainment"
+    },
+    "Zenebutik": {
+        "category": "Music"
+    },
+    "m1 HD": {
+        "category": "General"
+    },
+    "m2 HD": {
+        "category": "General"
+    },
+    "m4 Sport HD": {
+        "category": "Sports"
+    },
+    "m5 HD": {
+        "category": "General"
+    }
+}
