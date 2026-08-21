@@ -180,7 +180,7 @@ const main = async () => {
         }
 
         try {
-            const response = await axios.get(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(search)}`);
+            const response = await axios.get(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(search as string)}`);
             if (response.data && response.data.image && response.data.image.original) {
                 res.header('Content-Type', 'image/jpeg');
                 res.send(await axios.get(response.data.image.original, { responseType: 'arraybuffer' }).then(r => r.data));
