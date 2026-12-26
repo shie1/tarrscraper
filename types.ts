@@ -18,3 +18,35 @@ export type PlaybackResponse = {
         resolution: string | null;
     }>;
 }
+
+export type GuideShow = {
+    id: number;
+    title: string;
+    start: number;
+    end: number;
+    picture: string | null;
+    pictureLarge: string | null;
+    description: string | null;
+    ageLimit: number | null;
+    catchUp: boolean;
+}
+
+export type GuideChannel = {
+    id: number;
+    shows: GuideShow[];
+}
+
+export type ProgrammeGuideResponse = {
+    serverTime: number;
+    day: {
+        offset: number;
+        date: string;
+        start: number;
+        end: number;
+    };
+    dayRange: {
+        min: number;
+        max: number;
+    };
+    channels: GuideChannel[];
+}

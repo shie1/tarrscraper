@@ -1,6 +1,6 @@
 import puppeteer, { type Browser, type Page } from "puppeteer";
 import ENV from "./env.js";
-import type { ChannelListResponse, PlaybackResponse } from "./types.js";
+import type { ChannelListResponse, PlaybackResponse, ProgrammeGuideResponse } from "./types.js";
 
 let browserInstance: Browser | null = null;
 let apiPage: Page | null = null;
@@ -113,6 +113,53 @@ export const getChannelList = async (): Promise<ChannelListResponse> => {
         throw new Error("Tarr channel list response has an invalid structure");
     }
     return response;
+};
+
+export const getProgrammeGuide = async (day: number): Promise<{
+    channelList: ChannelListResponse;
+    guide: ProgrammeGuideResponse;
+}> => {
+    if (!Number.isInteger(day)) {
+        throw new RangeError("Guide day must be an integer offset");
+    }
+
+    const channelList = await getChannelList();
+    const channelIds = channelList.channels.map((channel) => channel.id);
+    const batches: number[][] = [];
+    for (let index = 0; index < channelIds.length; index += 20) {
+        batches.push(channelIds.slice(index, index + 20));
+    }
+    if (batches.length === 0) {
+        throw new Error("Tarr returned no channels for the programme guide");
+    }
+
+    const requestBatch = (ids: number[], dayOffset: number) => {
+        const query = new URLSearchParams({
+            channelIds: ids.join(","),
+            day: String(dayOffset),
+        });
+        return apiRequest<ProgrammeGuideResponse>(`/api/epg?${query}`, "GET");
+    };
+
+    const todayBatch = await requestBatch(batches[0]!, 0);
+    if (day < todayBatch.dayRange.min || day > todayBatch.dayRange.max) {
+        throw new RangeError(
+            `Guide day must be between ${todayBatch.dayRange.min} and ${todayBatch.dayRange.max}`
+        );
+    }
+
+    const firstBatch = day === 0 ? todayBatch : await requestBatch(batches[0]!, day);
+    const remainingBatches = await Promise.all(batches.slice(1).map((batch) => requestBatch(batch, day)));
+    return {
+        channelList,
+        guide: {
+            ...firstBatch,
+            channels: [
+                ...firstBatch.channels,
+                ...remainingBatches.flatMap((batch) => batch.channels),
+            ],
+        },
+    };
 };
 
 export const startLivePlayback = async (channelId: number): Promise<PlaybackResponse> => {

@@ -1,15 +1,45 @@
 import express from 'express';
 import ENV from './env.js';
-import { closeBrowser, getBrowser, getChannelList, loginToMobilTV, startLivePlayback } from './browser.js';
+import { closeBrowser, getBrowser, getChannelList, getProgrammeGuide, loginToMobilTV, startLivePlayback } from './browser.js';
 import { getChannelCategory, M3U8Playlist, renameChannel } from './utils.js';
 import axios from 'axios';
 import cors from 'cors';
+import { buildXmltv } from './xmltv.js';
 
 const app = express();
+const XMLTV_CACHE_TTL_MS = 15 * 60 * 1000;
+const xmltvCache = new Map<number, { xml: string; expiresAt: number }>();
+const xmltvBuilds = new Map<number, Promise<string>>();
 
 app.use(cors()); // Enable CORS for all routes
 
 const PORT = ENV.PORT;
+
+const getXmltvForDay = async (day: number): Promise<string> => {
+    const cached = xmltvCache.get(day);
+    if (cached && cached.expiresAt > Date.now()) {
+        return cached.xml;
+    }
+
+    const inProgress = xmltvBuilds.get(day);
+    if (inProgress) {
+        return inProgress;
+    }
+
+    const build = (async () => {
+        const { channelList, guide } = await getProgrammeGuide(day);
+        const xml = buildXmltv(channelList, guide);
+        xmltvCache.set(day, { xml, expiresAt: Date.now() + XMLTV_CACHE_TTL_MS });
+        return xml;
+    })();
+    xmltvBuilds.set(day, build);
+
+    try {
+        return await build;
+    } finally {
+        xmltvBuilds.delete(day);
+    }
+};
 
 const main = async () => {
     await getBrowser(); // Ensure the browser is created before starting the server
@@ -50,6 +80,27 @@ const main = async () => {
         }
         res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
         res.send(pl.toString());
+    });
+
+    app.get('/epg.xml', async (req, res) => {
+        const dayParam = req.query.day;
+        if (dayParam !== undefined && (typeof dayParam !== 'string' || !/^-?\d+$/.test(dayParam))) {
+            return res.status(400).send('The day query must be an integer offset');
+        }
+        const day = dayParam === undefined ? 0 : Number(dayParam);
+
+        try {
+            const xml = await getXmltvForDay(day);
+            res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+            res.setHeader('Cache-Control', 'private, max-age=900');
+            res.status(200).send(xml);
+        } catch (error) {
+            if (error instanceof RangeError) {
+                return res.status(400).send(error.message);
+            }
+            console.error('Error generating Tarr XMLTV guide:', error);
+            res.status(502).send('Error generating XMLTV guide');
+        }
     });
 
     app.get('/watch/:channel', async (req, res) => {
