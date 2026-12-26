@@ -20,6 +20,8 @@ TARRUSER=your_tarr_username
 TARRPASS=your_tarr_password
 HOST=http://192.168.1.10:8080
 PORT=8080
+# Optional: TMDb v3 API key for programme posters
+# TMDB_API_KEY=your_tmdb_v3_api_key
 ```
 
 `TARRUSER` és `TARRPASS` kötelező. A `HOST` az a cím, amit a lejátszó elér a playlistben szereplő `/watch/...` linkekhez. A példában szereplő IP-címet cseréld a Docker-gép LAN-címére.
@@ -35,6 +37,11 @@ A további változók opcionálisak:
 | `HOST` | `http://localhost:8080` | A playlistekben használt, kliensek felől elérhető cím |
 | `HEADLESS` | `true` | A Chromium headless módban fusson-e |
 | `DATA_DIR` | `./data` | Az XMLTV-cache könyvtára; Dockerben `/app/data` |
+| `TMDB_API_KEY` | nincs | Opcionális TMDb v3 API-kulcs a műsorplakátok kereséséhez |
+
+TMDb-kulccsal a program a lekért műsornap első hat órájához keres plakátot (az aktuális napnál mostantól számított hat órában), legfeljebb 30 új műsorcímre. Csak pontos címegyezésnél ad képet az XMLTV-hez; a találatokat az XMLTV-cache megőrzi. A TMDb-kulcs beállítása után a `-tmdb` végű cache-fájlból szolgálja ki az EPG-t, így a korábbi, képek nélküli cache nem takarja el a plakátokat. A kulcs nélkül a szolgáltatás a Tarr EPG-t továbbra is képek nélkül adja ki.
+
+Az alkalmazás a TMDb API-t használja, de a TMDb nem támogatja és nem tanúsítja. A TMDb előírásai szerinti attribúciót a megjelenítő felületen kell feltüntetni.
 
 A `.env` fájl jelszót tartalmaz, ezért ne töltsd fel verziókezelőbe.
 

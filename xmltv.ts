@@ -8,6 +8,9 @@ const escapeXml = (value: string): string => value
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 
+const isMissingProgrammeInfo = (title: string): boolean =>
+    title.trim().toLocaleLowerCase("hu-HU") === "nincs információ";
+
 const formatXmltvTimestamp = (unixSeconds: number): string => {
     const date = new Date(unixSeconds * 1000);
     if (!Number.isFinite(unixSeconds) || Number.isNaN(date.getTime())) {
@@ -42,7 +45,13 @@ export const buildXmltv = (
     );
     const programmes = guide.channels.flatMap((channel) =>
         channel.shows
-            .filter((show) => show.title && Number.isFinite(show.start) && Number.isFinite(show.end) && show.end > show.start)
+            .filter((show) =>
+                show.title &&
+                !isMissingProgrammeInfo(show.title) &&
+                Number.isFinite(show.start) &&
+                Number.isFinite(show.end) &&
+                show.end > show.start
+            )
             .map((show) => ({ channelId: channel.id, show }))
     ).sort((a, b) => a.show.start - b.show.start);
 

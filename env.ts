@@ -13,6 +13,7 @@ const ENV = {
     URL: (process.env.URL || "https://www.tarrmobiltv.hu/").replace(/\/$/, ""), // remove trailing slash if present
     TARRUSER: process.env.TARRUSER,
     TARRPASS: process.env.TARRPASS,
+    TMDB_API_KEY: process.env.TMDB_API_KEY?.trim() || undefined,
     HOST: (process.env.HOST || `http://localhost:${process.env.PORT || 8080}`).replace(/\/$/, ""),
     DATA_DIR: process.env.DATA_DIR?.trim() || "./data",
 };

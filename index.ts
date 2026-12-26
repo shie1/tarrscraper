@@ -7,6 +7,7 @@ import cors from 'cors';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { buildXmltv } from './xmltv.js';
+import { addTmdbPosters } from './tmdb.js';
 
 const app = express();
 const xmltvBuilds = new Map<string, Promise<string>>();
@@ -24,9 +25,9 @@ const getHungaryDate = (): string => new Intl.DateTimeFormat('sv-SE', {
 const getXmltvForDay = async (day: number): Promise<string> => {
     const date = getHungaryDate();
     const cacheKey = `${date}:${day}`;
-    const cacheFileName = `xmltv-${date}-day-${day}.xml`;
+    const cacheFileName = `xmltv-${date}-day-${day}${ENV.TMDB_API_KEY ? '-tmdb' : ''}.xml`;
     const cacheFile = join(ENV.DATA_DIR, cacheFileName);
-    if (!existsSync(cacheFile) && existsSync(cacheFileName)) {
+    if (!ENV.TMDB_API_KEY && !existsSync(cacheFile) && existsSync(cacheFileName)) {
         copyFileSync(cacheFileName, cacheFile);
     }
     if (existsSync(cacheFile)) {
@@ -48,14 +49,15 @@ const getXmltvForDay = async (day: number): Promise<string> => {
 
     const build = (async () => {
         const { channelList, guide } = await getProgrammeGuide(day);
-        const xml = buildXmltv(channelList, guide);
+        const guideWithPosters = await addTmdbPosters(guide, ENV.TMDB_API_KEY);
+        const xml = buildXmltv(channelList, guideWithPosters);
         const temporaryFile = `${cacheFile}.tmp`;
         writeFileSync(temporaryFile, xml, 'utf-8');
         renameSync(temporaryFile, cacheFile);
 
         const oldestAllowed = Date.now() - 14 * 24 * 60 * 60 * 1000;
         for (const file of readdirSync(ENV.DATA_DIR)) {
-            const cachedDate = /^xmltv-(\d{4}-\d{2}-\d{2})-day--?\d+\.xml$/.exec(file)?.[1];
+            const cachedDate = /^xmltv-(\d{4}-\d{2}-\d{2})-day--?\d+(?:-tmdb)?\.xml$/.exec(file)?.[1];
             if (cachedDate && Date.parse(`${cachedDate}T00:00:00Z`) < oldestAllowed) {
                 unlinkSync(join(ENV.DATA_DIR, file));
             }
