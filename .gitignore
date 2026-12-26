@@ -3,3 +3,5 @@ dist/
 .env
 *.cache.json
 hungary1*.xml
+xmltv-*.xml
+data/

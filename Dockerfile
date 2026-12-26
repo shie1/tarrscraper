@@ -43,6 +43,11 @@ ENV NODE_ENV=production
 
 ENV PUPPETEER_CACHE_DIR=/root/.cache/puppeteer
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+ENV PORT=8080
+ENV DATA_DIR=/app/data
+
+EXPOSE 8080
+VOLUME ["/app/data"]
 
 RUN npm install -g yarn
 

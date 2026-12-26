@@ -4,6 +4,34 @@ import type { ChannelListResponse, PlaybackResponse, ProgrammeGuideResponse } fr
 
 let browserInstance: Browser | null = null;
 let apiPage: Page | null = null;
+let channelListCache: { data: ChannelListResponse; expiresAt: number } | null = null;
+let channelListRequest: Promise<ChannelListResponse> | null = null;
+const livePlaybackCache = new Map<number, { data: PlaybackResponse; expiresAt: number }>();
+const livePlaybackRequests = new Map<number, Promise<PlaybackResponse>>();
+const CHANNEL_LIST_CACHE_MS = 60 * 60 * 1000;
+const LIVE_PLAYBACK_CACHE_MS = 30 * 60 * 1000;
+let apiBackoffUntil = 0;
+
+const waitForApiBackoff = async (): Promise<void> => {
+    while (apiBackoffUntil > Date.now()) {
+        const remainingMs = apiBackoffUntil - Date.now();
+        await new Promise((resolve) => setTimeout(resolve, Math.min(remainingMs, 60_000)));
+    }
+};
+
+const retryAfterDelay = (header: string | null): number => {
+    if (header) {
+        const seconds = Number(header);
+        if (Number.isFinite(seconds) && seconds > 0) {
+            return seconds * 1000;
+        }
+        const retryAt = Date.parse(header);
+        if (Number.isFinite(retryAt) && retryAt > Date.now()) {
+            return retryAt - Date.now();
+        }
+    }
+    return 60_000;
+};
 
 const getApiPage = async (): Promise<Page> => {
     const browser = await getBrowser();
@@ -64,6 +92,8 @@ export const loginToMobilTV = async (): Promise<void> => {
 };
 
 const apiRequest = async <T>(path: string, method: "GET" | "POST", body?: unknown): Promise<T> => {
+    await waitForApiBackoff();
+
     const page = await getApiPage();
     const result = await page.evaluate(async ({ path, method, body }) => {
         let csrfToken: string | undefined;
@@ -94,8 +124,16 @@ const apiRequest = async <T>(path: string, method: "GET" | "POST", body?: unknow
             ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         });
         const data = await response.json().catch(() => null);
-        return { status: response.status, data };
+        return {
+            status: response.status,
+            data,
+            retryAfter: response.headers.get("retry-after"),
+        };
     }, { path, method, body });
+
+    if (result.status === 429) {
+        apiBackoffUntil = Math.max(apiBackoffUntil, Date.now() + retryAfterDelay(result.retryAfter ?? null));
+    }
 
     if (result.status < 200 || result.status >= 300) {
         const errorCode = result.data?.error?.code;
@@ -108,11 +146,25 @@ const apiRequest = async <T>(path: string, method: "GET" | "POST", body?: unknow
 };
 
 export const getChannelList = async (): Promise<ChannelListResponse> => {
-    const response = await apiRequest<ChannelListResponse>("/api/channels", "GET");
-    if (!Array.isArray(response.channels)) {
-        throw new Error("Tarr channel list response has an invalid structure");
+    if (channelListCache && channelListCache.expiresAt > Date.now()) {
+        return channelListCache.data;
     }
-    return response;
+    if (channelListRequest) {
+        return channelListRequest;
+    }
+
+    channelListRequest = apiRequest<ChannelListResponse>("/api/channels", "GET").then((response) => {
+        if (!Array.isArray(response.channels)) {
+            throw new Error("Tarr channel list response has an invalid structure");
+        }
+        channelListCache = { data: response, expiresAt: Date.now() + CHANNEL_LIST_CACHE_MS };
+        return response;
+    });
+    try {
+        return await channelListRequest;
+    } finally {
+        channelListRequest = null;
+    }
 };
 
 export const getProgrammeGuide = async (day: number): Promise<{
@@ -148,8 +200,18 @@ export const getProgrammeGuide = async (day: number): Promise<{
         );
     }
 
-    const firstBatch = day === 0 ? todayBatch : await requestBatch(batches[0]!, day);
-    const remainingBatches = await Promise.all(batches.slice(1).map((batch) => requestBatch(batch, day)));
+    const waitBetweenRequests = () => new Promise((resolve) => setTimeout(resolve, 1000));
+    const firstBatch = day === 0
+        ? todayBatch
+        : await (async () => {
+            await waitBetweenRequests();
+            return requestBatch(batches[0]!, day);
+        })();
+    const remainingBatches: ProgrammeGuideResponse[] = [];
+    for (const batch of batches.slice(1)) {
+        await waitBetweenRequests();
+        remainingBatches.push(await requestBatch(batch, day));
+    }
     return {
         channelList,
         guide: {
@@ -163,15 +225,45 @@ export const getProgrammeGuide = async (day: number): Promise<{
 };
 
 export const startLivePlayback = async (channelId: number): Promise<PlaybackResponse> => {
-    const playback = await apiRequest<PlaybackResponse>("/api/playback/live", "POST", { channelId });
-    if (!playback.playbackId || !playback.streamUrl) {
-        throw new Error("Tarr live playback response is missing its playback URL");
+    const cached = livePlaybackCache.get(channelId);
+    if (cached && cached.expiresAt > Date.now()) {
+        return cached.data;
     }
-    const streamUrl = new URL(playback.streamUrl);
-    if (streamUrl.protocol !== "https:" && streamUrl.protocol !== "http:") {
-        throw new Error("Tarr returned an unsupported stream URL");
+    if (cached) {
+        livePlaybackCache.delete(channelId);
     }
-    return playback;
+
+    const inProgress = livePlaybackRequests.get(channelId);
+    if (inProgress) {
+        return inProgress;
+    }
+
+    const request = (async () => {
+        const playback = await apiRequest<PlaybackResponse>("/api/playback/live", "POST", { channelId });
+        if (!playback.playbackId || !playback.streamUrl) {
+            throw new Error("Tarr live playback response is missing its playback URL");
+        }
+        const streamUrl = new URL(playback.streamUrl);
+        if (streamUrl.protocol !== "https:" && streamUrl.protocol !== "http:") {
+            throw new Error("Tarr returned an unsupported stream URL");
+        }
+        livePlaybackCache.set(channelId, {
+            data: playback,
+            expiresAt: Date.now() + LIVE_PLAYBACK_CACHE_MS,
+        });
+        return playback;
+    })();
+    livePlaybackRequests.set(channelId, request);
+
+    try {
+        return await request;
+    } finally {
+        livePlaybackRequests.delete(channelId);
+    }
+};
+
+export const invalidateLivePlayback = (channelId: number): void => {
+    livePlaybackCache.delete(channelId);
 };
 
 export const closeBrowser = async (): Promise<void> => {

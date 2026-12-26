@@ -14,6 +14,7 @@ const ENV = {
     TARRUSER: process.env.TARRUSER,
     TARRPASS: process.env.TARRPASS,
     HOST: (process.env.HOST || `http://localhost:${process.env.PORT || 8080}`).replace(/\/$/, ""),
+    DATA_DIR: process.env.DATA_DIR?.trim() || "./data",
 };
 
 const requiredVariables = ['TARRUSER', 'TARRPASS'] as const;

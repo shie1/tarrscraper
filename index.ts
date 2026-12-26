@@ -1,27 +1,47 @@
 import express from 'express';
 import ENV from './env.js';
-import { closeBrowser, getBrowser, getChannelList, getProgrammeGuide, loginToMobilTV, startLivePlayback } from './browser.js';
+import { closeBrowser, getBrowser, getChannelList, getProgrammeGuide, invalidateLivePlayback, loginToMobilTV, startLivePlayback } from './browser.js';
 import { getChannelCategory, M3U8Playlist, renameChannel } from './utils.js';
 import axios from 'axios';
 import cors from 'cors';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs';
+import { join } from 'path';
 import { buildXmltv } from './xmltv.js';
 
 const app = express();
-const XMLTV_CACHE_TTL_MS = 15 * 60 * 1000;
-const xmltvCache = new Map<number, { xml: string; expiresAt: number }>();
-const xmltvBuilds = new Map<number, Promise<string>>();
+const xmltvBuilds = new Map<string, Promise<string>>();
+const xmltvFailureCooldowns = new Map<string, number>();
+mkdirSync(ENV.DATA_DIR, { recursive: true });
 
 app.use(cors()); // Enable CORS for all routes
 
 const PORT = ENV.PORT;
 
+const getHungaryDate = (): string => new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Budapest',
+}).format(new Date());
+
 const getXmltvForDay = async (day: number): Promise<string> => {
-    const cached = xmltvCache.get(day);
-    if (cached && cached.expiresAt > Date.now()) {
-        return cached.xml;
+    const date = getHungaryDate();
+    const cacheKey = `${date}:${day}`;
+    const cacheFileName = `xmltv-${date}-day-${day}.xml`;
+    const cacheFile = join(ENV.DATA_DIR, cacheFileName);
+    if (!existsSync(cacheFile) && existsSync(cacheFileName)) {
+        copyFileSync(cacheFileName, cacheFile);
+    }
+    if (existsSync(cacheFile)) {
+        return readFileSync(cacheFile, 'utf-8');
     }
 
-    const inProgress = xmltvBuilds.get(day);
+    const cooldownUntil = xmltvFailureCooldowns.get(cacheKey);
+    if (cooldownUntil && cooldownUntil > Date.now()) {
+        throw new Error('Tarr XMLTV refresh is in cooldown after an upstream error');
+    }
+    if (cooldownUntil) {
+        xmltvFailureCooldowns.delete(cacheKey);
+    }
+
+    const inProgress = xmltvBuilds.get(cacheKey);
     if (inProgress) {
         return inProgress;
     }
@@ -29,15 +49,31 @@ const getXmltvForDay = async (day: number): Promise<string> => {
     const build = (async () => {
         const { channelList, guide } = await getProgrammeGuide(day);
         const xml = buildXmltv(channelList, guide);
-        xmltvCache.set(day, { xml, expiresAt: Date.now() + XMLTV_CACHE_TTL_MS });
+        const temporaryFile = `${cacheFile}.tmp`;
+        writeFileSync(temporaryFile, xml, 'utf-8');
+        renameSync(temporaryFile, cacheFile);
+
+        const oldestAllowed = Date.now() - 14 * 24 * 60 * 60 * 1000;
+        for (const file of readdirSync(ENV.DATA_DIR)) {
+            const cachedDate = /^xmltv-(\d{4}-\d{2}-\d{2})-day--?\d+\.xml$/.exec(file)?.[1];
+            if (cachedDate && Date.parse(`${cachedDate}T00:00:00Z`) < oldestAllowed) {
+                unlinkSync(join(ENV.DATA_DIR, file));
+            }
+        }
         return xml;
     })();
-    xmltvBuilds.set(day, build);
+    xmltvBuilds.set(cacheKey, build);
 
     try {
         return await build;
+    } catch (error) {
+        if (!(error instanceof RangeError)) {
+            xmltvFailureCooldowns.set(cacheKey, Date.now() + 30 * 60 * 1000);
+            console.error('Could not refresh the daily Tarr XMLTV cache:', error);
+        }
+        throw error;
     } finally {
-        xmltvBuilds.delete(day);
+        xmltvBuilds.delete(cacheKey);
     }
 };
 
@@ -88,15 +124,24 @@ const main = async () => {
             return res.status(400).send('The day query must be an integer offset');
         }
         const day = dayParam === undefined ? 0 : Number(dayParam);
+        if (!Number.isSafeInteger(day) || day < -7 || day > 6) {
+            return res.status(400).send('The day offset must be between -7 and 6');
+        }
 
         try {
             const xml = await getXmltvForDay(day);
             res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-            res.setHeader('Cache-Control', 'private, max-age=900');
+            res.setHeader('Cache-Control', 'private, max-age=3600');
             res.status(200).send(xml);
         } catch (error) {
             if (error instanceof RangeError) {
                 return res.status(400).send(error.message);
+            }
+            const date = getHungaryDate();
+            const retryAt = xmltvFailureCooldowns.get(`${date}:${day}`);
+            if (retryAt && retryAt > Date.now()) {
+                res.setHeader('Retry-After', String(Math.ceil((retryAt - Date.now()) / 1000)));
+                return res.status(503).send('Tarr XMLTV refresh is temporarily paused after an upstream error');
             }
             console.error('Error generating Tarr XMLTV guide:', error);
             res.status(502).send('Error generating XMLTV guide');
@@ -138,6 +183,9 @@ const main = async () => {
             res.status(200).send(rewrittenPlaylist);
 
         } catch (error) {
+            if (axios.isAxiosError(error) && [401, 403, 404].includes(error.response?.status ?? 0)) {
+                invalidateLivePlayback(channelId);
+            }
             console.error(`Could not fetch Tarr stream playlist for channel ${channelId}:`, error);
             const status = axios.isAxiosError(error) && error.response?.status
                 ? error.response.status
