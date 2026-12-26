@@ -1,7 +1,15 @@
-import { readFileSync, writeFileSync } from 'fs';
+import { readFileSync } from 'fs';
 
-const chExtras = readFileSync('channel-extras.json', 'utf-8');
-const channelExtras: Record<string, { category: string, epg?: string, rename?: string }> = JSON.parse(chExtras);
+const loadChannelExtras = (): Record<string, { category: string, rename?: string }> => {
+    try {
+        return JSON.parse(readFileSync('channel-extras.json', 'utf-8'));
+    } catch (error) {
+        console.error('Could not load channel-extras.json:', error);
+        return {};
+    }
+};
+
+const channelExtras = loadChannelExtras();
 
 export const normalizeChannelName = (channelName: string): string => {
     return channelName.replace(/\s*(?:\(\s*hd\s*\)|\bhd)\s*$/i, '').trim();
@@ -30,7 +38,8 @@ export class M3U8PlaylistEntry {
     }
 
     public toString(): string {
-        return `#EXTINF:-1 tvg-id="${this.channelShortName}" tvg-name="${this.channelName}" tvg-logo="${this.logoUrl}" group-title="${this.groupTitle}",${this.channelName}\n${this.streamUrl}`;
+        const escape = (value: string) => value.replace(/["\\]/g, '\\$&');
+        return `#EXTINF:-1 tvg-id="${escape(this.channelShortName)}" tvg-name="${escape(this.channelName)}" tvg-logo="${escape(this.logoUrl)}" group-title="${escape(this.groupTitle)}",${this.channelName}\n${this.streamUrl}`;
     }
 }
 
@@ -50,12 +59,6 @@ export class M3U8Playlist {
 export const getChannelCategory = (channelName: string): string | undefined => {
     if (channelExtras[channelName] && channelExtras[channelName].category) {
         return channelExtras[channelName].category;
-    }
-}
-
-export const getChannelEPG = (channelName: string): string | undefined => {
-    if (channelExtras[channelName] && channelExtras[channelName].epg) {
-        return channelExtras[channelName].epg;
     }
 }
 

@@ -1,29 +1,20 @@
-export type TimeStamp = {
-    timestamp: number;
-    string: string;
-}
-
-export type ShowTime = {
-    id: number;
-    length: number;
-    start: TimeStamp;
-    end: TimeStamp;
-    title: string;
-    titleShortened: string;
-}
-
 export type ChannelResponse = {
+    id: number;
     name: string;
-    logo: string;
-    showtimes: {
-        current: ShowTime;
-        next: ShowTime;
-    }
-    hash: string;
+    logo: string | null;
+    type: string;
 }
 
 export type ChannelListResponse = {
-    channels: {
-        [key: string]: ChannelResponse;
-    }
+    serverTime: string | number;
+    channels: ChannelResponse[];
+}
+
+export type PlaybackResponse = {
+    playbackId: string;
+    streamUrl: string;
+    profiles: Array<{
+        bandwidth: number;
+        resolution: string | null;
+    }>;
 }

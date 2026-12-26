@@ -1,4 +1,5 @@
 node_modules/
 dist/
 .env
-.cache.json
+*.cache.json
+hungary1*.xml

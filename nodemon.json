@@ -3,7 +3,9 @@
     "ext": "ts,yml,json",
     "ignore": [
         "node_modules/**/*",
-        ".git"
+        ".git",
+        "dist/**/*",
+        "*.cache*"
     ],
     "exec": "tsx index.ts"
 }

@@ -1,38 +1,20 @@
-import puppeteer from "puppeteer";
-import { Browser } from "puppeteer";
+import puppeteer, { type Browser, type Page } from "puppeteer";
 import ENV from "./env.js";
-import { ChannelListResponse } from "./types.js";
-import { readFileSync, writeFileSync } from "fs";
+import type { ChannelListResponse, PlaybackResponse } from "./types.js";
 
 let browserInstance: Browser | null = null;
-let sessionID = "";
-let currentChannel = ""
-let channelPaths: Record<string, string> = {};
+let apiPage: Page | null = null;
 
-export const readChannelPathsFromCache = () => {
-    try {
-        const data = JSON.parse(readFileSync('channel-paths.cache.json', 'utf-8'));
-        if (data.expires && new Date(data.expires) > new Date()) {
-            channelPaths = data.channelPaths;
-            console.log('Channel paths loaded from cache.');
-        } else {
-            console.warn('Cache file is expired. Channel paths will be built anew.');
-        }
-    } catch (error) {
-        console.warn('No cache file found or error reading cache. Channel paths will be built anew.');
+const getApiPage = async (): Promise<Page> => {
+    const browser = await getBrowser();
+    if (!apiPage || apiPage.isClosed()) {
+        apiPage = await browser.newPage();
+        await apiPage.goto(ENV.URL, { waitUntil: "domcontentloaded", timeout: 30000 });
     }
-}
+    return apiPage;
+};
 
-export const writeChannelPathsToCache = () => {
-    const data = {
-        expires: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // Cache expires in 24 hours
-        channelPaths: channelPaths
-    };
-    writeFileSync('channel-paths.cache.json', JSON.stringify(data, null, 2), 'utf-8');
-    console.log('Channel paths written to cache.');
-}
-
-export const getBrowser = async () => {
+export const getBrowser = async (): Promise<Browser> => {
     if (!browserInstance) {
         browserInstance = await puppeteer.launch({
             headless: ENV.HEADLESS,
@@ -42,132 +24,114 @@ export const getBrowser = async () => {
     return browserInstance;
 };
 
-export const getCurrentChannel = () => {
-    return currentChannel;
-}
-
-export const getSessionID = () => {
-    return sessionID;
-}
-
-export const getChannelPaths = async () => {
-    if (Object.keys(channelPaths).length === 0) {
-        readChannelPathsFromCache();
-    }
-    if (Object.keys(channelPaths).length === 0) {
-        channelPaths = await buildChannelPaths();
-    }
-    return channelPaths;
-}
-
-export const navigateToPage = async (url: string) => {
-    const browser = await getBrowser();
-    const page = await browser.pages().then(pages => pages[0] || browser.newPage());
-    await page.goto(url, { waitUntil: "networkidle2" });
-    return page;
-};
-
-export const loginToMobilTV = async () => {
-    let page = await navigateToPage(ENV.URL);
-    const userInput = await page.$('input#user');
-    const passwordInput = await page.$('input#pass');
-
-    if (userInput && passwordInput) {
-        await userInput.type(ENV.TARRUSER || "");
-        await passwordInput.type(ENV.TARRPASS || "");
-        await Promise.all([
-            page.click('button#login'),
-            page.waitForNavigation({ waitUntil: "networkidle2" }),
-        ]);
-    }
-
-    page = await navigateToPage(`${ENV.URL}${ENV.BRODCASTPAGE}`);
-
-    page.on('request', (request) => {
-        const url = request.url();
-        if (url.includes('sessionId')) {
-            const urlObj = new URL(url);
-            if (urlObj.pathname !== currentChannel && urlObj.pathname.endsWith('.m3u8')) {
-                currentChannel = urlObj.pathname;
-                console.log(`Current channel updated: ${currentChannel}`);
-            }
-            const urlParams = urlObj.searchParams;
-            if (urlParams.get('sessionId') !== sessionID) {
-                sessionID = urlParams.get('sessionId') || "";
-                console.log(`Session ID updated: ${sessionID}`);
-            }
-        }
-    })
-}
-
-export const getChannelList = async () => {
-    const page = await getBrowser().then(browser => browser.newPage());
-    await page.goto(`${ENV.URL}${ENV.CHANNELLIST}`, { waitUntil: "networkidle2" });
-    const channelList = await page.evaluate(() => {
-        return JSON.parse(document.body.innerText);
-    });
-    await page.close();
-    return channelList as ChannelListResponse;
-}
-
-export const logout = async () => {
-    if (!browserInstance) return;
-
-    console.log('Logging out from browser...');
-    const page = await browserInstance.newPage();
-    const logoutUrl = `${ENV.URL}${ENV.LOGOUTPAGE}`;
-    const logoutTimeoutMs = 5000;
-
-    try {
-        await Promise.race([
-            page.goto(logoutUrl, {
-                waitUntil: 'domcontentloaded',
-                timeout: logoutTimeoutMs,
-            }),
-            new Promise((_, reject) => {
-                setTimeout(() => reject(new Error(`Logout timed out after ${logoutTimeoutMs}ms`)), logoutTimeoutMs + 1000);
-            }),
-        ]);
-        console.log('Logout page loaded.');
-    } finally {
-        await page.close().catch((error) => {
-            console.error('Error closing logout page:', error);
+export const loginToMobilTV = async (): Promise<void> => {
+    const page = await getApiPage();
+    const login = await page.evaluate(async ({ username, password }) => {
+        const sessionResponse = await fetch("/api/auth/session", {
+            credentials: "same-origin",
+            headers: { Accept: "application/json" },
         });
+        const session = await sessionResponse.json();
+        if (session.authenticated) {
+            return { authenticated: true };
+        }
+
+        const loginResponse = await fetch("/api/auth/login", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json",
+                "X-CSRF-Token": session.csrfToken,
+            },
+            body: JSON.stringify({ username, password }),
+        });
+        if (!loginResponse.ok) {
+            return { authenticated: false, status: loginResponse.status };
+        }
+
+        const refreshedResponse = await fetch("/api/auth/session", {
+            credentials: "same-origin",
+            headers: { Accept: "application/json" },
+        });
+        const refreshedSession = await refreshedResponse.json();
+        return { authenticated: Boolean(refreshedSession.authenticated) };
+    }, { username: ENV.TARRUSER, password: ENV.TARRPASS });
+
+    if (!login.authenticated) {
+        throw new Error(`Tarr login failed${'status' in login ? ` (HTTP ${login.status})` : ''}`);
     }
 };
 
-export const buildChannelPaths = async () => {
-    const channelsResp: Record<string, any> = {};
-    const page = await navigateToPage(`${ENV.URL}${ENV.BRODCASTPAGE}`)
-    const channelButtons = await page.$$('button.channel');
-    console.log(channelButtons.length, "channel buttons found");
-    let i = 0;
-    for (const button of channelButtons) {
-        await button.evaluate(btn => (btn as HTMLElement).click());
-        await page.waitForRequest(request => request.url().includes('sessionId'));
-        const chKey = await button.$('img')!.then(img => img!.evaluate(el => el.getAttribute('alt')) || '') || "";
-        channelsResp[chKey] = await getCurrentChannel();
-        i++;
-        console.log(`Channel ${chKey} has current channel path: ${channelsResp[chKey]}, ${i}/${channelButtons.length}`);
-    }
-    channelPaths = channelsResp;
-    writeChannelPathsToCache();
-    return channelsResp;
-}
-
-export const closeBrowser = async () => {
-    if (browserInstance) {
-        console.log('Closing browser...');
-        try {
-            await logout();
-        } catch (error) {
-            console.error('Logout failed during shutdown:', error);
+const apiRequest = async <T>(path: string, method: "GET" | "POST", body?: unknown): Promise<T> => {
+    const page = await getApiPage();
+    const result = await page.evaluate(async ({ path, method, body }) => {
+        let csrfToken: string | undefined;
+        if (method !== "GET") {
+            const sessionResponse = await fetch("/api/auth/session", {
+                credentials: "same-origin",
+                headers: { Accept: "application/json" },
+            });
+            const session = await sessionResponse.json();
+            if (!session.authenticated) {
+                return { status: 401, data: null };
+            }
+            csrfToken = session.csrfToken;
         }
-        console.log('Logout complete. Closing browser instance...');
-        await browserInstance.close();
-        browserInstance = null;
-        console.log('Browser instance closed.');
-    } else {
-        console.log('No browser instance to close.');
+
+        const headers: Record<string, string> = { Accept: "application/json" };
+        if (body !== undefined) {
+            headers["Content-Type"] = "application/json";
+        }
+        if (csrfToken) {
+            headers["X-CSRF-Token"] = csrfToken;
+        }
+
+        const response = await fetch(path, {
+            method,
+            credentials: "same-origin",
+            headers,
+            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        });
+        const data = await response.json().catch(() => null);
+        return { status: response.status, data };
+    }, { path, method, body });
+
+    if (result.status < 200 || result.status >= 300) {
+        const errorCode = result.data?.error?.code;
+        throw new Error(`Tarr API ${method} ${path} failed (HTTP ${result.status}${errorCode ? `: ${errorCode}` : ''})`);
     }
+    if (result.data === null) {
+        throw new Error(`Tarr API ${method} ${path} returned invalid JSON`);
+    }
+    return result.data as T;
+};
+
+export const getChannelList = async (): Promise<ChannelListResponse> => {
+    const response = await apiRequest<ChannelListResponse>("/api/channels", "GET");
+    if (!Array.isArray(response.channels)) {
+        throw new Error("Tarr channel list response has an invalid structure");
+    }
+    return response;
+};
+
+export const startLivePlayback = async (channelId: number): Promise<PlaybackResponse> => {
+    const playback = await apiRequest<PlaybackResponse>("/api/playback/live", "POST", { channelId });
+    if (!playback.playbackId || !playback.streamUrl) {
+        throw new Error("Tarr live playback response is missing its playback URL");
+    }
+    const streamUrl = new URL(playback.streamUrl);
+    if (streamUrl.protocol !== "https:" && streamUrl.protocol !== "http:") {
+        throw new Error("Tarr returned an unsupported stream URL");
+    }
+    return playback;
+};
+
+export const closeBrowser = async (): Promise<void> => {
+    if (!browserInstance) {
+        return;
+    }
+    await browserInstance.close();
+    browserInstance = null;
+    apiPage = null;
 };
