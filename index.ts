@@ -4,7 +4,7 @@ import { closeBrowser, getBrowser, getChannelList, getProgrammeGuide, invalidate
 import { getChannelCategory, M3U8Playlist, renameChannel } from './utils.js';
 import axios from 'axios';
 import cors from 'cors';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { buildXmltv } from './xmltv.js';
 import { addTmdbPosters } from './tmdb.js';
@@ -12,6 +12,7 @@ import { addTmdbPosters } from './tmdb.js';
 const app = express();
 const xmltvBuilds = new Map<string, Promise<string>>();
 const xmltvFailureCooldowns = new Map<string, number>();
+const XMLTV_CACHE_TTL_MS = 60 * 60 * 1000;
 mkdirSync(ENV.DATA_DIR, { recursive: true });
 
 app.use(cors()); // Enable CORS for all routes
@@ -30,12 +31,18 @@ const getXmltvForDay = async (day: number): Promise<string> => {
     if (!ENV.TMDB_API_KEY && !existsSync(cacheFile) && existsSync(cacheFileName)) {
         copyFileSync(cacheFileName, cacheFile);
     }
+    const hasCachedFile = existsSync(cacheFile);
     if (existsSync(cacheFile)) {
-        return readFileSync(cacheFile, 'utf-8');
+        const cachedXml = readFileSync(cacheFile, 'utf-8');
+        const cacheAge = Date.now() - statSync(cacheFile).mtimeMs;
+        const hasProgrammeEntries = /<programme(?:\s|>)/.test(cachedXml);
+        if (hasProgrammeEntries && cacheAge < XMLTV_CACHE_TTL_MS) {
+            return cachedXml;
+        }
     }
 
     const cooldownUntil = xmltvFailureCooldowns.get(cacheKey);
-    if (cooldownUntil && cooldownUntil > Date.now()) {
+    if (cooldownUntil && cooldownUntil > Date.now() && !hasCachedFile) {
         throw new Error('Tarr XMLTV refresh is in cooldown after an upstream error');
     }
     if (cooldownUntil) {
@@ -70,6 +77,10 @@ const getXmltvForDay = async (day: number): Promise<string> => {
         return await build;
     } catch (error) {
         if (!(error instanceof RangeError)) {
+            if (existsSync(cacheFile)) {
+                console.error('Using stale Tarr XMLTV cache after an upstream error:', error);
+                return readFileSync(cacheFile, 'utf-8');
+            }
             xmltvFailureCooldowns.set(cacheKey, Date.now() + 30 * 60 * 1000);
             console.error('Could not refresh the daily Tarr XMLTV cache:', error);
         }

@@ -119,7 +119,7 @@ Az XMLTV API a `day` értékére `-7` és `6` közötti napeltolást fogad el.
 
 ## Lekérdezési gyakoriság és cache
 
-Az XMLTV fájl a `DATA_DIR` könyvtárba kerül, magyarországi naponként és lekért napeltolásonként. Az ismételt kérések a helyi fájlt használják; a cache 14 napnál régebbi fájljait a program törli. A Tarr EPG API-jának csatornái 20-as csoportokban, sorosan töltődnek le, legalább egy másodperc szünettel. Upstream `429` válasznál a program figyelembe veszi a `Retry-After` fejlécet.
+Az XMLTV fájl a `DATA_DIR` könyvtárba kerül, magyarországi naponként és lekért napeltolásonként. Az XMLTV-cache egy óránként frissül; ha nincs benne műsorbejegyzés, a program újra lekéri a Tarr-adatokat. Upstream hiba esetén a frissebb régi cache-et használja, ha létezik. A cache 14 napnál régebbi fájljait a program törli. A Tarr EPG API-jának csatornái 20-as csoportokban, sorosan töltődnek le, legalább egy másodperc szünettel. Upstream `429` válasznál a program figyelembe veszi a `Retry-After` fejlécet.
 
 A csatornalista egy óráig, az élő lejátszás indításakor kapott stream URL csatornánként 30 percig cache-elődik. A HLS playlist ettől függetlenül minden `/watch/:channelId` kéréskor frissül.
 
